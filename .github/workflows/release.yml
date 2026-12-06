@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check tag matches VERSION
+        run: |
+          V="$(python3 app/xcoef.py version)"
+          [ "v$V" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != VERSION $V"; exit 1; }
+      - name: Tests
+        run: python3 tests/test_engine.py
+      - name: Build package
+        run: bash scripts/build-release.sh
+      - name: Release notes from CHANGELOG
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          awk -v v="$V" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} /^\[[0-9]/ {f=0} f' CHANGELOG.md > dist/NOTES.md
+          printf '\n## نصب\n```bash\nbash <(curl -Ls https://raw.githubusercontent.com/%s/main/install.sh)\n```\nآپدیت: `xcoef update`\n' "$GITHUB_REPOSITORY" >> dist/NOTES.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          body_path: dist/NOTES.md
+          files: |
+            dist/*.tar.gz
+            dist/*.sha256

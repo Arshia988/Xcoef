@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XCoef · مدیریت ضریب مصرف</title>
+<style>
+:root{
+  --bg:#0b1220;--bg2:#0f172a;--card:#141e33;--card2:#18243d;--border:#24324f;
+  --text:#e6edf7;--muted:#8b9bb8;--primary:#14b8a6;--primary2:#0d9488;--blue:#3b82f6;
+  --warn:#f59e0b;--danger:#ef4444;--ok:#22c55e;--radius:12px;
+  --font:"Vazirmatn","IRANSans","Segoe UI",Tahoma,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+a{color:var(--primary)}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:5;background:rgba(11,18,32,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;padding:10px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--primary),var(--blue));
+  display:grid;place-items:center;font-weight:800;color:#fff}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+nav button{background:none;border:0;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;
+  font:inherit;white-space:nowrap}
+nav button.active,nav button:hover{background:var(--card2);color:var(--text)}
+.hdr-right{display:flex;gap:8px;align-items:center}
+main{max-width:1280px;margin:0 auto;padding:20px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.card h3{margin:0 0 12px;font-size:13px;color:var(--muted);font-weight:500}
+.big{font-size:26px;font-weight:700}
+.sub{color:var(--muted);font-size:12px;margin-top:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+input,select{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:8px;
+  padding:9px 12px;font:inherit;min-width:0}
+input:focus,select:focus{outline:none;border-color:var(--primary)}
+.btn{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;
+  padding:9px 16px;cursor:pointer;font:inherit;white-space:nowrap}
+.btn:hover{border-color:var(--primary)}
+.btn.primary{background:var(--primary2);border-color:var(--primary2);color:#fff}
+.btn.primary:hover{background:var(--primary)}
+.btn.danger{color:#fecaca;border-color:#7f1d1d;background:#2a1215}
+.btn.sm{padding:5px 10px;font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;
+  background:var(--card2);border:1px solid var(--border);color:var(--muted)}
+.badge.ok{color:#86efac;border-color:#14532d;background:#0c2417}
+.badge.err{color:#fca5a5;border-color:#7f1d1d;background:#2a1215}
+.badge.warn{color:#fcd34d;border-color:#78350f;background:#291d0b}
+.badge.user{color:#93c5fd;border-color:#1e3a8a;background:#0f1c3d}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+.switch{position:relative;width:52px;height:28px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#334155;border-radius:99px;cursor:pointer;transition:.2s}
+.slider:before{content:"";position:absolute;width:22px;height:22px;top:3px;right:3px;background:#fff;
+  border-radius:50%;transition:.2s}
+.switch input:checked+.slider{background:var(--primary2)}
+.switch input:checked+.slider:before{transform:translateX(-24px)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:12px;position:sticky;top:0;background:var(--card)}
+tbody tr:hover{background:var(--card2)}
+.tbl{overflow:auto;max-height:70vh;border-radius:8px}
+.num{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--bg2);border-radius:99px;overflow:hidden;min-width:90px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--blue))}
+.bar.hot>i{background:linear-gradient(90deg,var(--warn),var(--danger))}
+.muted{color:var(--muted)}
+.section-title{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.section-title h2{font-size:18px;margin:0}
+#toast{position:fixed;bottom:20px;left:20px;z-index:50;display:flex;flex-direction:column;gap:8px}
+.t{background:var(--card2);border:1px solid var(--border);padding:10px 16px;border-radius:10px;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);animation:in .2s}
+.t.err{border-color:var(--danger)}.t.ok{border-color:var(--ok)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:40;padding:16px}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;width:100%;max-width:420px}
+.modal h3{margin:0 0 14px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{color:var(--muted);font-size:12px}
+.login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.login .card{width:100%;max-width:380px}
+.chart{width:100%;height:240px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:5px;vertical-align:middle}
+.hint{background:var(--bg2);border:1px dashed var(--border);border-radius:10px;padding:12px;color:var(--muted);font-size:12px;line-height:1.9}
+@media (max-width:760px){
+  header{flex-wrap:wrap;padding:10px}
+  nav{order:3;flex-basis:100%}
+  main{padding:12px}
+  .big{font-size:22px}
+  .hide-m{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="login" class="login hidden">
+  <div class="card">
+    <div class="brand" style="justify-content:center;margin-bottom:18px"><div class="logo">×</div>XCoef</div>
+    <div class="field"><label>نام کاربری</label><input id="lu" autocomplete="username"></div>
+    <div class="field"><label>رمز عبور</label><input id="lp" type="password" autocomplete="current-password"></div>
+    <button class="btn primary" style="width:100%" onclick="login()">ورود</button>
+    <div id="lerr" class="sub" style="color:var(--danger)"></div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <div class="brand"><div class="logo">×</div><span>XCoef <span class="muted" style="font-weight:400;font-size:12px">ضریب مصرف 3X-UI</span></span></div>
+  <nav id="nav">
+    <button data-p="dash" class="active">داشبورد</button>
+    <button data-p="users">کاربران و ضرایب</button>
+    <button data-p="reports">گزارش‌ها</button>
+    <button data-p="history">تاریخچه ضرایب</button>
+    <button data-p="events">رویدادها و لاگ</button>
+  </nav>
+  <div class="hdr-right">
+    <span id="hstatus" class="badge"><span class="dot"></span>...</span>
+    <button class="btn sm" onclick="logout()">خروج</button>
+  </div>
+</header>
+
+<main>
+<!-- DASHBOARD -->
+<section id="p-dash">
+  <div class="grid">
+    <div class="card">
+      <h3>سیستم ضریب</h3>
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="sw" onchange="toggleSys(this.checked)"><span class="slider"></span></label>
+        <div><div id="swtxt" class="big" style="font-size:18px">-</div>
+        <div class="sub">در حالت خاموش مصرف ۱:۱ حساب می‌شود؛ ردیابی ادامه دارد</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>ضریب عمومی (همه کاربران)</h3>
+      <div class="row">
+        <input id="gcoef" class="num" style="width:110px" inputmode="decimal" placeholder="1.5">
+        <button class="btn primary" onclick="saveGlobal()">ذخیره</button>
+        <span class="sp"></span><span class="big num" id="gnow">-</span><span class="muted">×</span>
+      </div>
+      <div class="sub">ضریب اختصاصی هر کاربر بر این مقدار اولویت دارد · <span id="ovc">0</span> کاربر اختصاصی</div>
+    </div>
+    <div class="card">
+      <h3>وضعیت سرویس محاسبه</h3>
+      <div class="row"><span id="svc" class="badge">-</span><span class="sp"></span><span class="muted num" id="dur"></span></div>
+      <div class="sub" id="lastc">-</div>
+      <div class="sub" id="svcinfo"></div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card"><h3>مصرف واقعی امروز</h3><div class="big num" id="tr">-</div><div class="sub">کسرشده از سهمیه: <b class="num" id="tc">-</b></div></div>
+    <div class="card"><h3>حجم اضافه کسرشده امروز (اثر ضریب)</h3><div class="big num" id="tx">-</div></div>
+    <div class="card"><h3>مصرف واقعی این ماه</h3><div class="big num" id="mr">-</div><div class="sub">کسرشده از سهمیه: <b class="num" id="mc">-</b></div></div>
+    <div class="card"><h3>عملیات</h3>
+      <div class="row">
+        <button class="btn" onclick="runNow()">محاسبه فوری</button>
+        <button class="btn" onclick="backup()">پشتیبان‌گیری از دیتابیس</button>
+      </div>
+      <div class="sub" id="bk">-</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="section-title"><h2 style="font-size:15px">مصرف ۱۴ روز اخیر</h2><span class="sp"></span>
+      <div class="legend"><span><i style="background:var(--primary)"></i>واقعی</span><span><i style="background:var(--warn)"></i>اضافه (ضریب)</span></div></div>
+    <svg id="dchart" class="chart"></svg>
+  </div>
+  <div class="hint" style="margin-top:16px">
+    روش محاسبه: در هر دوره فقط <b>اختلاف</b> مصرف فعلی با آخرین نقطه ثبت‌شده (Checkpoint) محاسبه می‌شود. حجم اضافه‌ای که XCoef به مصرف کاربر می‌افزاید، در همان تراکنش داخل Checkpoint ثبت می‌شود؛ بنابراین هرگز دوباره به عنوان «مصرف جدید» شمرده نمی‌شود و ری‌استارت یا قطعی سرور باعث کسر تکراری نمی‌شود.
+  </div>
+</section>
+
+<!-- USERS -->
+<section id="p-users" class="hidden">
+  <div class="section-title"><h2>کاربران و ضرایب</h2><span class="sp"></span>
+    <input id="q" placeholder="جستجوی ایمیل..." oninput="renderUsers()">
+    <select id="uf" onchange="renderUsers()"><option value="">همه</option><option value="user">فقط ضریب اختصاصی</option><option value="global">ضریب عمومی</option></select>
+    <button class="btn primary" onclick="openCoef('')">+ ضریب اختصاصی</button>
+  </div>
+  <div class="card" style="padding:6px">
+    <div class="tbl"><table>
+      <thead><tr><th>کاربر</th><th>ضریب فعال</th><th>مصرف واقعی</th><th>مصرف با ضریب</th><th>اضافه کسرشده</th>
+      <th class="hide-m">مصرف در پنل / سهمیه</th><th class="hide-m">باقی‌مانده</th><th class="hide-m">آخرین محاسبه</th><th></th></tr></thead>
+      <tbody id="ut"></tbody>
+    </table></div>
+  </div>
+  <div class="sub">«مصرف واقعی» و «مصرف با ضریب» از زمان نصب XCoef جمع‌زده می‌شوند؛ «مصرف در پنل» همان عددی است که 3X-UI نمایش می‌دهد (از آخرین ریست).</div>
+</section>
+
+<!-- REPORTS -->
+<section id="p-reports" class="hidden">
+  <div class="section-title"><h2>گزارش مصرف</h2><span class="sp"></span>
+    <select id="rp" onchange="loadReport()"><option value="daily">روزانه</option><option value="monthly">ماهانه</option></select>
+    <input id="re" list="emails" placeholder="همه کاربران (یا ایمیل)" onchange="loadReport()">
+    <datalist id="emails"></datalist>
+  </div>
+  <div class="card"><svg id="rchart" class="chart"></svg></div>
+  <div class="card" style="margin-top:16px;padding:6px"><div class="tbl"><table>
+    <thead><tr><th>دوره</th><th>آپلود واقعی</th><th>دانلود واقعی</th><th>مصرف واقعی</th><th>اضافه (ضریب)</th><th>کسرشده از سهمیه</th></tr></thead>
+    <tbody id="rt"></tbody></table></div></div>
+</section>
+
+<!-- HISTORY -->
+<section id="p-history" class="hidden">
+  <div class="section-title"><h2>تاریخچه تغییر ضرایب</h2></div>
+  <div class="card" style="padding:6px"><div class="tbl"><table>
+    <thead><tr><th>زمان</th><th>نوع</th><th>کاربر</th><th>مقدار قبلی</th><th>مقدار جدید</th><th>توسط</th></tr></thead>
+    <tbody id="ht"></tbody></table></div></div>
+</section>
+
+<!-- EVENTS -->
+<section id="p-events" class="hidden">
+  <div class="section-title"><h2>رویدادها</h2><span class="sp"></span>
+    <select id="evf" onchange="renderEvents()"><option value="">همه</option><option value="warn">هشدار</option><option value="error">خطا</option></select></div>
+  <div class="card" style="padding:6px"><div class="tbl"><table>
+    <thead><tr><th>زمان</th><th>سطح</th><th>نوع</th><th>کاربر</th><th>جزئیات</th></tr></thead>
+    <tbody id="et"></tbody></table></div></div>
+  <div class="section-title" style="margin-top:20px"><h2 style="font-size:15px">آخرین دوره‌های محاسبه</h2></div>
+  <div class="card" style="padding:6px"><div class="tbl" style="max-height:40vh"><table>
+    <thead><tr><th>زمان</th><th>علت</th><th>کاربران</th><th>تغییرکرده</th><th>مصرف واقعی</th><th>اضافه</th><th>مدت</th></tr></thead>
+    <tbody id="ct"></tbody></table></div></div>
+</section>
+</main>
+</div>
+
+<div id="modal" class="modal-bg hidden" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="mt">ضریب اختصاصی</h3>
+    <div class="field"><label>ایمیل کاربر (همان Email در 3X-UI)</label><input id="me" list="emails"></div>
+    <div class="field"><label>ضریب (مثلاً 1، 1.2، 1.5، 2، 2.75)</label><input id="mk" class="num" inputmode="decimal"></div>
+    <div class="field"><label>یادداشت (اختیاری)</label><input id="mn"></div>
+    <div class="row"><button class="btn primary" onclick="saveCoef()">ذخیره</button>
+      <button class="btn" onclick="closeModal()">انصراف</button><span class="sp"></span>
+      <button id="mdel" class="btn danger" onclick="delCoef()">حذف ضریب اختصاصی</button></div>
+    <div class="sub">با ذخیره، ابتدا مصرف معوق با ضریب قبلی تسویه می‌شود و سپس ضریب جدید اعمال می‌گردد.</div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const BASE="__BASE__";
+let ST=null, USERS=[], EVENTS=[], CAL="jalali";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fb(n){n=Number(n||0);const neg=n<0;n=Math.abs(n);const u=["B","KB","MB","GB","TB","PB"];let i=0;
+  while(n>=1024&&i<u.length-1){n/=1024;i++}return (neg?"-":"")+(i?n.toFixed(2):n)+" "+u[i]}
+function fd(ts){if(!ts)return "-";const d=new Date(ts*1000);
+  try{return new Intl.DateTimeFormat(CAL==="jalali"?"fa-IR-u-ca-persian":"en-GB",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(d)}catch(e){return d.toLocaleString()}}
+function ago(ts){if(!ts)return "";const s=Math.max(0,Math.round(Date.now()/1000-ts));
+  if(s<60)return s+" ثانیه پیش";if(s<3600)return Math.round(s/60)+" دقیقه پیش";if(s<86400)return Math.round(s/3600)+" ساعت پیش";return Math.round(s/86400)+" روز پیش"}
+function toast(m,t){const e=document.createElement("div");e.className="t "+(t||"");e.textContent=m;$("toast").appendChild(e);setTimeout(()=>e.remove(),4000)}
+async function api(path,body){
+  const o={method:body?"POST":"GET",headers:{"X-XCoef":"1"},credentials:"same-origin"};
+  if(body){o.headers["Content-Type"]="application/json";o.body=JSON.stringify(body)}
+  const r=await fetch(BASE+"api/"+path,o);let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&path!=="login"){showLogin();throw new Error("auth")}
+  if(!j.ok)throw new Error(j.error||("HTTP "+r.status));return j.data}
+function showLogin(){$("app").classList.add("hidden");$("login").classList.remove("hidden")}
+async function login(){try{await api("login",{username:$("lu").value,password:$("lp").value});
+  $("login").classList.add("hidden");$("app").classList.remove("hidden");boot()}catch(e){$("lerr").textContent=e.message}}
+$("lp").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+async function logout(){try{await api("logout",{})}catch(e){}showLogin()}
+
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.p));
+function show(p){document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.p===p));
+  document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!=="p-"+p));
+  ({users:loadUsers,reports:loadReport,history:loadHistory,events:loadEvents,dash:loadStatus})[p]()}
+
+async function loadStatus(){
+  const s=ST=await api("status");CAL=s.calendar||"jalali";
+  $("sw").checked=s.enabled;$("swtxt").textContent=s.enabled?"فعال":"غیرفعال";$("swtxt").style.color=s.enabled?"var(--ok)":"var(--warn)";
+  $("gnow").textContent=s.global_coef;if(document.activeElement!==$("gcoef"))$("gcoef").value=s.global_coef;$("ovc").textContent=s.overrides;
+  const lc=s.last_cycle||{};const h=$("hstatus");
+  h.className="badge "+(s.healthy?"ok":"err");h.innerHTML='<span class="dot"></span>'+(s.healthy?"سرویس سالم":"نیاز به بررسی");
+  $("svc").className="badge "+(lc.status==="ok"?"ok":"err");$("svc").textContent=lc.status==="ok"?"در حال اجرا":"خطا";
+  $("dur").textContent=lc.duration_ms!=null?lc.duration_ms+" ms":"";
+  $("lastc").innerHTML="آخرین محاسبه: "+esc(fd(lc.ts))+" ("+esc(ago(lc.ts))+")"+(lc.error?'<br><span style="color:var(--danger)">'+esc(lc.error)+"</span>":"");
+  $("svcinfo").textContent="هر "+s.interval+" ثانیه · "+(lc.users||0)+" کاربر · دیتابیس: "+s.db_type+(s.panel_version?" · پنل "+s.panel_version:"")+" · خطای ۲۴ساعت: "+s.errors_24h+" · نسخه "+s.version;
+  $("tr").textContent=fb(s.today.real);$("tx").textContent=fb(s.today.extra);$("tc").textContent=fb(s.today.real+s.today.extra);
+  $("mr").textContent=fb(s.month.real);$("mc").textContent=fb(s.month.real+s.month.extra);
+  $("bk").textContent="آخرین پشتیبان: "+(s.last_backup_ts?fd(s.last_backup_ts):"ندارد");
+  const rep=await api("report?period=daily&limit=14");chart($("dchart"),rep.slice().reverse());
+}
+async function toggleSys(on){
+  if(!confirm(on?"سیستم ضریب فعال شود؟":"سیستم ضریب غیرفعال شود؟ (مصرف ۱:۱ حساب می‌شود)")){$("sw").checked=!on;return}
+  try{await api("toggle",{enabled:on});toast(on?"فعال شد":"غیرفعال شد","ok")}catch(e){toast(e.message,"err")}loadStatus()}
+async function saveGlobal(){const v=$("gcoef").value.trim();if(!confirm("ضریب عمومی به "+v+" تغییر کند؟"))return;
+  try{await api("global",{coef:v});toast("ضریب عمومی ذخیره شد","ok")}catch(e){toast(e.message,"err")}loadStatus()}
+async function runNow(){try{const r=await api("run",{});toast("محاسبه انجام شد ("+r.changed+" کاربر تغییر)","ok")}catch(e){toast(e.message,"err")}loadStatus()}
+async function backup(){try{const p=await api("backup",{});toast("پشتیبان ذخیره شد: "+p,"ok")}catch(e){toast(e.message,"err")}loadStatus()}
+
+async function loadUsers(){USERS=await api("users");$("emails").innerHTML=USERS.map(u=>'<option value="'+esc(u.email)+'">').join("");renderUsers()}
+function renderUsers(){
+  const q=$("q").value.toLowerCase(),f=$("uf").value;
+  $("ut").innerHTML=USERS.filter(u=>(!q||u.email.toLowerCase().includes(q))&&(!f||u.coef_source===f||(f==="global"&&u.coef_source==="disabled"))).map(u=>{
+    const pct=u.panel_total?Math.min(100,100*u.panel_used/u.panel_total):0;
+    const src=u.coef_source==="user"?'<span class="badge user">اختصاصی</span>':u.coef_source==="disabled"?'<span class="badge warn">خاموش</span>':'<span class="badge">عمومی</span>';
+    return "<tr><td>"+esc(u.email)+(u.enable?"":' <span class="badge err">غیرفعال</span>')+"</td>"+
+      '<td><b class="num">'+esc(u.coef)+"×</b> "+src+"</td>"+
+      '<td class="num">'+fb(u.real)+'</td><td class="num">'+fb(u.charged)+'</td><td class="num">'+fb(u.extra)+"</td>"+
+      '<td class="hide-m"><div class="num">'+fb(u.panel_used)+" / "+(u.panel_total?fb(u.panel_total):"∞")+'</div><div class="bar'+(pct>85?" hot":"")+'"><i style="width:'+pct+'%"></i></div></td>'+
+      '<td class="hide-m num">'+(u.remaining==null?"∞":fb(u.remaining))+"</td>"+
+      '<td class="hide-m muted">'+esc(ago(u.last_calc))+"</td>"+
+      '<td><button class="btn sm" data-e="'+esc(u.email)+'" onclick="openCoef(this.dataset.e)">ضریب</button> '+
+      (u.inj_since_reset>0?'<button class="btn sm danger" data-e="'+esc(u.email)+'" onclick="refund(this.dataset.e)" title="برگشت حجم اضافه از آخرین ریست">برگشت</button>':"")+"</td></tr>"}).join("")||'<tr><td colspan="9" class="muted">کاربری یافت نشد</td></tr>'}
+function openCoef(email){const u=USERS.find(x=>x.email===email);$("me").value=email;$("me").disabled=!!email;
+  $("mk").value=u&&u.override?u.override:"";$("mn").value="";$("mt").textContent=email?"ضریب اختصاصی: "+email:"ضریب اختصاصی جدید";
+  $("mdel").classList.toggle("hidden",!(u&&u.override));$("modal").classList.remove("hidden");setTimeout(()=>$("mk").focus(),50)}
+function closeModal(){$("modal").classList.add("hidden")}
+async function saveCoef(){try{await api("user",{email:$("me").value.trim(),coef:$("mk").value.trim(),note:$("mn").value});toast("ذخیره شد","ok");closeModal();loadUsers()}catch(e){toast(e.message,"err")}}
+async function delCoef(){if(!confirm("ضریب اختصاصی حذف شود؟ (ضریب عمومی اعمال می‌شود)"))return;
+  try{await api("user/delete",{email:$("me").value.trim()});toast("حذف شد","ok");closeModal();loadUsers()}catch(e){toast(e.message,"err")}}
+async function refund(email){if(!confirm("حجم اضافه‌ای که از آخرین ریست برای «"+email+"» کسر شده برگردانده شود؟\n(قبل از آن پشتیبان گرفته می‌شود)"))return;
+  try{const r=await api("refund",{email});toast("برگشت داده شد: "+fb(r.refunded_up+r.refunded_down),"ok");loadUsers()}catch(e){toast(e.message,"err")}}
+
+async function loadReport(){
+  if(!USERS.length){try{USERS=await api("users");$("emails").innerHTML=USERS.map(u=>'<option value="'+esc(u.email)+'">').join("")}catch(e){}}
+  const p=$("rp").value,e=$("re").value.trim();
+  const rows=await api("report?period="+p+"&limit="+(p==="daily"?31:12)+(e?"&email="+encodeURIComponent(e):""));
+  chart($("rchart"),rows.slice().reverse());
+  $("rt").innerHTML=rows.map(r=>'<tr><td class="num">'+esc(r.jalali||r.day)+'</td><td class="num">'+fb(r.ru)+'</td><td class="num">'+fb(r.rd)+'</td><td class="num">'+fb(r.real)+'</td><td class="num">'+fb(r.extra)+'</td><td class="num"><b>'+fb(r.charged)+"</b></td></tr>").join("")||'<tr><td colspan="6" class="muted">داده‌ای نیست</td></tr>'}
+function chart(svg,rows){
+  const W=svg.clientWidth||800,H=240,P=34;svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  if(!rows.length){svg.innerHTML='<text x="'+W/2+'" y="'+H/2+'" fill="#8b9bb8" text-anchor="middle" font-size="13">هنوز داده‌ای ثبت نشده</text>';return}
+  const max=Math.max(1,...rows.map(r=>r.real+r.extra)),n=rows.length,bw=Math.max(4,(W-2*P)/n*0.6),gap=(W-2*P)/n;
+  let s="";for(let i=0;i<=4;i++){const y=P/2+(H-P*1.5)*i/4;s+='<line x1="'+P+'" x2="'+(W-8)+'" y1="'+y+'" y2="'+y+'" stroke="#24324f"/>';
+    s+='<text x="'+(P-4)+'" y="'+(y+4)+'" fill="#8b9bb8" font-size="10" text-anchor="end">'+fb(max*(4-i)/4).replace(" ","")+"</text>"}
+  rows.forEach((r,i)=>{const hr=(H-P*1.5)*r.real/max,he=(H-P*1.5)*r.extra/max,base=H-P;
+    // RTL: newest on the left side visually
+    const xx=P+gap*(n-1-i)+gap/2-bw/2;
+    s+='<rect x="'+xx+'" y="'+(base-hr)+'" width="'+bw+'" height="'+hr+'" rx="3" fill="#14b8a6"><title>'+esc((r.jalali||r.day)+" واقعی: "+fb(r.real))+'</title></rect>';
+    s+='<rect x="'+xx+'" y="'+(base-hr-he)+'" width="'+bw+'" height="'+he+'" rx="3" fill="#f59e0b"><title>'+esc("اضافه: "+fb(r.extra))+'</title></rect>';
+    if(n<=16||i%Math.ceil(n/12)===0)s+='<text x="'+(xx+bw/2)+'" y="'+(H-P+16)+'" fill="#8b9bb8" font-size="10" text-anchor="middle">'+esc((r.jalali||r.day).slice(5))+"</text>"});
+  svg.innerHTML=s}
+
+async function loadHistory(){const rows=await api("history");const sc={global:"ضریب عمومی",user:"ضریب کاربر",system:"وضعیت سیستم",rename:"تغییر نام"};
+  $("ht").innerHTML=rows.map(r=>'<tr><td class="num">'+esc(fd(r.ts))+"</td><td>"+esc(sc[r.scope]||r.scope)+"</td><td>"+esc(r.email||"-")+'</td><td class="num">'+esc(r.old_value==null?"—":r.old_value)+'</td><td class="num"><b>'+esc(r.new_value==null?"حذف":r.new_value)+'</b></td><td class="muted">'+esc(r.actor)+"</td></tr>").join("")||'<tr><td colspan="6" class="muted">تغییری ثبت نشده</td></tr>'}
+async function loadEvents(){EVENTS=await api("events");renderEvents();
+  const cy=await api("cycles");$("ct").innerHTML=cy.map(c=>'<tr><td class="num">'+esc(fd(c.ts))+"</td><td>"+esc(c.reason)+'</td><td class="num">'+c.users+'</td><td class="num">'+c.changed+'</td><td class="num">'+fb(c.real_bytes)+'</td><td class="num">'+fb(c.extra_bytes)+'</td><td class="num">'+(c.duration_ms||0)+" ms</td></tr>").join("")}
+function renderEvents(){const f=$("evf").value;const lv={info:"",warn:"warn",error:"err"};
+  $("et").innerHTML=EVENTS.filter(e=>!f||e.level===f).map(e=>'<tr><td class="num">'+esc(fd(e.ts))+'</td><td><span class="badge '+(lv[e.level]||"")+'">'+esc(e.level)+"</span></td><td>"+esc(e.kind)+"</td><td>"+esc(e.email||"")+'</td><td class="muted" style="white-space:normal;max-width:520px">'+esc(e.detail)+"</td></tr>").join("")}
+
+async function boot(){try{await loadStatus()}catch(e){}}
+setInterval(()=>{if(!$("app").classList.contains("hidden")&&!$("p-dash").classList.contains("hidden"))loadStatus().catch(()=>{})},15000);
+(async()=>{try{await api("status");$("app").classList.remove("hidden");boot()}catch(e){showLogin()}})();
+</script>
+</body>
+</html>

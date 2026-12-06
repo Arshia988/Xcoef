@@ -1,0 +1,8 @@
+name: درخواست قابلیت
+description: پیشنهاد یک امکان جدید
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: چه قابلیتی نیاز دارید و چرا؟ }
+    validations: { required: true }
